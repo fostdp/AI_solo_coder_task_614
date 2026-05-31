@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MRI弛豫时间模拟 - 工程化版本</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🧲 MRI弛豫时间模拟系统 v2.0</h1>
+    
+    <div class="main-layout">
+      <div class="control-panel">
+        <h2>序列参数</h2>
+        
+        <div class="param-group">
+          <label>序列类型:</label>
+          <div class="sequence-type-buttons">
+            <button id="btn-se" class="seq-btn active">SE 自旋回波</button>
+            <button id="btn-gre" class="seq-btn">GRE 梯度回波</button>
+          </div>
+        </div>
+        
+        <div class="param-group">
+          <label for="tr">重复时间 TR: <span id="tr-value">1000</span> ms</label>
+          <input type="range" id="tr" min="200" max="5000" value="1000" step="100">
+        </div>
+        
+        <div class="param-group">
+          <label for="te">回波时间 TE: <span id="te-value">100</span> ms</label>
+          <input type="range" id="te" min="10" max="500" value="100" step="5">
+        </div>
+        
+        <div class="param-group">
+          <label for="flip-angle">翻转角 α: <span id="fa-value">90</span>°</label>
+          <input type="range" id="flip-angle" min="10" max="180" value="90" step="5">
+        </div>
+        
+        <div class="param-group">
+          <label for="b0-ppm">B0不均匀性: <span id="b0-value">0.1</span> ppm</label>
+          <input type="range" id="b0-ppm" min="0.01" max="1.0" value="0.1" step="0.01">
+        </div>
+        
+        <h2>组织类型</h2>
+        <div class="tissue-buttons">
+          <button data-tissue="white_matter" class="tissue-btn active">白质</button>
+          <button data-tissue="gray_matter" class="tissue-btn">灰质</button>
+          <button data-tissue="csf" class="tissue-btn">脑脊液</button>
+          <button data-tissue="muscle" class="tissue-btn">肌肉</button>
+          <button data-tissue="fat" class="tissue-btn">脂肪</button>
+        </div>
+        
+        <h2>弛豫拟合</h2>
+        <div class="fitting-controls">
+          <button id="btn-fit-t1" class="fit-btn">拟合 T1 曲线</button>
+          <button id="btn-fit-t2" class="fit-btn">拟合 T2 曲线</button>
+          <button id="btn-fit-t2star" class="fit-btn">拟合 T2* 曲线</button>
+        </div>
+        
+        <div id="fitting-result" class="fitting-result hidden">
+          <h3>拟合结果</h3>
+          <div id="fitting-output"></div>
+        </div>
+        
+        <h2>动画控制</h2>
+        <div class="animation-controls">
+          <button id="btn-play" class="control-btn">▶ 播放</button>
+          <button id="btn-pause" class="control-btn">⏸ 暂停</button>
+          <button id="btn-reset" class="control-btn">↺ 重置</button>
+        </div>
+        
+        <h2>数据导出</h2>
+        <div class="export-controls">
+          <button id="btn-export-te" class="export-btn">导出 TE 曲线</button>
+          <button id="btn-export-tr" class="export-btn">导出 TR 曲线</button>
+        </div>
+        
+        <h2>数据管理</h2>
+        <button id="btn-save" class="save-btn">💾 保存快照</button>
+        <div id="save-status" class="status"></div>
+      </div>
+      
+      <div class="visualization-panel">
+        <div class="canvas-row">
+          <div class="canvas-container">
+            <h3>组织样本</h3>
+            <canvas id="tissue-canvas" width="300" height="200"></canvas>
+            <div class="tissue-info" id="tissue-info"></div>
+          </div>
+          
+          <div class="canvas-container">
+            <h3>脉冲序列</h3>
+            <canvas id="pulse-canvas" width="400" height="200"></canvas>
+          </div>
+          
+          <div class="canvas-container">
+            <h3>层选轮廓</h3>
+            <canvas id="slice-canvas" width="300" height="200"></canvas>
+            <div class="slice-info" id="slice-info"></div>
+          </div>
+        </div>
+        
+        <div class="canvas-row">
+          <div class="canvas-container">
+            <h3>纵向磁化 Mz</h3>
+            <canvas id="longitudinal-canvas" width="500" height="250"></canvas>
+          </div>
+          
+          <div class="canvas-container">
+            <h3>横向磁化 Mxy</h3>
+            <canvas id="transverse-canvas" width="500" height="250"></canvas>
+          </div>
+        </div>
+        
+        <div class="canvas-row">
+          <div class="canvas-container full-width">
+            <h3>信号强度导出 <span id="export-mode-label">(TE曲线)</span></h3>
+            <canvas id="signal-export-canvas" width="1000" height="300"></canvas>
+            <div class="export-mode-buttons">
+              <button id="btn-mode-te" class="mode-btn active">TE 模式</button>
+              <button id="btn-mode-tr" class="mode-btn">TR 模式</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

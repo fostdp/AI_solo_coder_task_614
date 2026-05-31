@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>核磁共振成像弛豫时间模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🧲 MRI序列模拟框架</h1>
+            <p class="subtitle">Bloch方程 | T2*效应 | 层选轮廓 | 信号数值导出</p>
+        </header>
+
+        <div class="main-content">
+            <div class="control-panel">
+                <div class="control-group">
+                    <h3>序列参数</h3>
+                    <div class="seq-type-control">
+                        <label>序列类型:</label>
+                        <div class="seq-buttons">
+                            <button class="seq-btn active" data-seq="SE">自旋回波 (SE)</button>
+                            <button class="seq-btn" data-seq="GRE">梯度回波 (GRE)</button>
+                        </div>
+                    </div>
+                    <div class="slider-container">
+                        <label for="tr">重复时间 TR: <span id="tr-value">2000</span> ms</label>
+                        <input type="range" id="tr" min="100" max="5000" step="10" value="2000">
+                        <div class="slider-labels">
+                            <span>100</span>
+                            <span>5000</span>
+                        </div>
+                    </div>
+                    <div class="slider-container">
+                        <label for="te">回波时间 TE: <span id="te-value">100</span> ms</label>
+                        <input type="range" id="te" min="10" max="500" step="5" value="100">
+                        <div class="slider-labels">
+                            <span>10</span>
+                            <span>500</span>
+                        </div>
+                    </div>
+                    <div class="slider-container">
+                        <label for="flip-angle">翻转角 α: <span id="flip-value">90</span>°</label>
+                        <input type="range" id="flip-angle" min="10" max="180" step="5" value="90">
+                        <div class="slider-labels">
+                            <span>10</span>
+                            <span>180</span>
+                        </div>
+                    </div>
+                    <div class="slider-container">
+                        <label for="b0-inhom">B0不均匀性: <span id="b0-value">0.1</span> ppm</label>
+                        <input type="range" id="b0-inhom" min="0.01" max="1.0" step="0.01" value="0.1">
+                        <div class="slider-labels">
+                            <span>0.01</span>
+                            <span>1.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>组织样本选择</h3>
+                    <div class="tissue-buttons">
+                        <button class="tissue-btn active" data-tissue="csf">脑脊液</button>
+                        <button class="tissue-btn" data-tissue="gray">灰质</button>
+                        <button class="tissue-btn" data-tissue="white">白质</button>
+                        <button class="tissue-btn" data-tissue="fat">脂肪</button>
+                        <button class="tissue-btn" data-tissue="tumor">肿瘤</button>
+                    </div>
+                    <div id="tissue-info" class="tissue-info">
+                        <p><strong>T1:</strong> <span id="t1-value">2500</span> ms</p>
+                        <p><strong>T2:</strong> <span id="t2-value">250</span> ms</p>
+                        <p><strong>T2*:</strong> <span id="t2star-value">40</span> ms</p>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>信号强度</h3>
+                    <div class="signal-display">
+                        <div class="signal-item">
+                            <span class="signal-label t1-label">T1加权:</span>
+                            <span id="t1-signal" class="signal-value">0.00</span>
+                        </div>
+                        <div class="signal-item">
+                            <span class="signal-label t2-label">T2加权:</span>
+                            <span id="t2-signal" class="signal-value">0.00</span>
+                        </div>
+                        <div class="signal-item">
+                            <span class="signal-label t2star-label">T2*加权:</span>
+                            <span id="t2star-signal" class="signal-value">0.00</span>
+                        </div>
+                        <div class="signal-bar-container">
+                            <div class="signal-bar">
+                                <div id="t1-bar" class="signal-fill t1-fill"></div>
+                            </div>
+                            <div class="signal-bar">
+                                <div id="t2-bar" class="signal-fill t2-fill"></div>
+                            </div>
+                            <div class="signal-bar">
+                                <div id="t2star-bar" class="signal-fill t2star-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>动画控制</h3>
+                    <div class="btn-group">
+                        <button id="start-btn" class="btn btn-primary">▶ 开始</button>
+                        <button id="pause-btn" class="btn btn-secondary">⏸ 暂停</button>
+                        <button id="reset-btn" class="btn btn-danger">↺ 重置</button>
+                    </div>
+                    <div class="speed-control">
+                        <label for="speed">速度: <span id="speed-value">1.0</span>x</label>
+                        <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>数据管理</h3>
+                    <div class="btn-group">
+                        <button id="save-btn" class="btn btn-success">💾 保存快照</button>
+                        <button id="load-btn" class="btn btn-info">📂 加载历史</button>
+                        <button id="clear-btn" class="btn btn-danger">🗑 清空数据</button>
+                    </div>
+                    <div id="status-message" class="status-message"></div>
+                </div>
+            </div>
+
+            <div class="canvas-panel">
+                <div class="canvas-row">
+                    <div class="canvas-container">
+                        <h3>组织样本</h3>
+                        <canvas id="tissue-canvas" width="400" height="300"></canvas>
+                    </div>
+                    <div class="canvas-container">
+                        <h3>层选轮廓</h3>
+                        <canvas id="slice-profile-canvas" width="400" height="300"></canvas>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <h3>射频脉冲序列</h3>
+                    <canvas id="pulse-canvas" width="800" height="200"></canvas>
+                </div>
+
+                <div class="canvas-row">
+                    <div class="canvas-container">
+                        <h3>纵向磁化矢量 (Mz)</h3>
+                        <canvas id="longitudinal-canvas" width="400" height="300"></canvas>
+                    </div>
+                    <div class="canvas-container">
+                        <h3>横向磁化矢量 (Mxy)</h3>
+                        <canvas id="transverse-canvas" width="400" height="300"></canvas>
+                    </div>
+                </div>
+
+                <div class="canvas-container">
+                    <h3>信号强度沿回波时间分布</h3>
+                    <div class="signal-export-controls">
+                        <button id="export-te-btn" class="btn btn-small btn-info">导出TE曲线</button>
+                        <button id="export-tr-btn" class="btn btn-small btn-info">导出TR曲线</button>
+                    </div>
+                    <canvas id="signal-export-canvas" width="800" height="250"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="history-panel" id="history-panel" style="display: none;">
+            <h3>📋 历史记录</h3>
+            <div id="history-list"></div>
+        </div>
+    </div>
+
+    <script src="mri_framework.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
